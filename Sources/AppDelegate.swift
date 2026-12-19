@@ -10,8 +10,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         window.backgroundColor = UIColor(red: 0.66, green: 0.78, blue: 1.0, alpha: 1.0)
         let root = WebViewController()
         window.rootViewController = root
-        window.makeKeyAndVisible()
         self.window = window
+        window.makeKeyAndVisible()
         return true
     }
 }

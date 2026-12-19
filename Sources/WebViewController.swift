@@ -120,7 +120,6 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         label.font = .systemFont(ofSize: 16, weight: .medium)
         label.textColor = UIColor(red: 0.25, green: 0.30, blue: 0.45, alpha: 1.0)
         v.addSubview(label)
-        errorLabel = label
         let btn = UIButton(type: .system)
         btn.translatesAutoresizingMaskIntoConstraints = false
         btn.setTitle("重新加载", for: .normal)
@@ -131,7 +130,6 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         btn.contentEdgeInsets = UIEdgeInsets(top: 10, left: 22, bottom: 10, right: 22)
         btn.addTarget(self, action: #selector(reloadTapped), for: .touchUpInside)
         v.addSubview(btn)
-        retryButton = btn
         NSLayoutConstraint.activate([
             v.topAnchor.constraint(equalTo: view.topAnchor),
             v.leadingAnchor.constraint(equalTo: view.leadingAnchor),
