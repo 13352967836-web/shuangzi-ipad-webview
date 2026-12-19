@@ -1,0 +1,66 @@
+name: Build iPad IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download app icon (512) with retry
+        run: |
+          mkdir -p Resources/Assets.xcassets/AppIcon.appiconset
+          OK=0
+          for i in 1 2 3 4 5 6; do
+            if curl -L --fail -sS --retry 2 -o icon-512.png "https://points-management-system--e.pocketbay.app/static/glisse/icon-512.png"; then
+              SZ=$(stat -f%z icon-512.png 2>/dev/null || echo 0)
+              if [ "$SZ" -gt 10000 ]; then OK=1; break; fi
+            fi
+            echo "icon download retry $i"; sleep 10
+          done
+          if [ "$OK" != "1" ]; then echo "icon download failed, continue without icon"; exit 0; fi
+          sips -z 1024 1024 icon-512.png --out Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+          sips -g pixelWidth -g pixelHeight Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Show schemes
+        run: xcodebuild -list -project ShuangziPoints.xcodeproj
+
+      - name: Build unsigned IPA
+        run: |
+          set -e
+          xcodebuild -project ShuangziPoints.xcodeproj -scheme ShuangziPoints \
+            -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build clean build
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "APP_PATH=$APP_PATH"
+          test -n "$APP_PATH"
+          mkdir -p Payload
+          rm -rf Payload/ShuangziPoints.app
+          cp -R "$APP_PATH" Payload/ShuangziPoints.app
+          zip -r -q ShuangziPoints.ipa Payload
+          ls -lh ShuangziPoints.ipa
+
+      - name: Upload IPA to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: 双子积分 iPad IPA v1.0.0 (Sideloadly)
+          body: |
+            未签名 IPA，使用 Sideloadly + 免费 Apple ID 签名安装到 iPad（免费账号 7 天有效，到期需重签）。
+          files: ShuangziPoints.ipa
+          fail_on_unmatched_files: true
